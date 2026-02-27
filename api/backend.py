@@ -4,6 +4,7 @@ from pydantic import BaseModel
 import pandas as pd
 import joblib
 import requests
+import random
 from datetime import datetime
 
 app = FastAPI()
@@ -50,6 +51,9 @@ def predict_demand(request: PredictionRequest):
     selected_date = datetime.strptime(request.target_date, "%Y-%m-%d")
     weather = get_live_weather(request.city, request.target_date)
     
+    # Seed random with the specific date so inventory doesn't flicker on refresh
+    random.seed(selected_date.toordinal())
+    
     menu_items = encoder.classes_
     predictions = []
 
@@ -71,16 +75,27 @@ def predict_demand(request: PredictionRequest):
             "Lag1": [lag1], "Lag7": [lag7], "Rolling7": [roll7]
         })
         
+        # 1. Base Demand + Buffer
         pred_demand = max(0, int(master_model.predict(input_df)[0]))
         safety_stock = int(pred_demand * 1.08)
+        
+        # 2. Mock Database Call: Current Inventory
+        current_inventory = random.randint(0, max(1, int(safety_stock * 0.35)))
+        
+        # 3. Calculate Purchase Order / Net Prep
+        po_quantity = max(0, safety_stock - current_inventory)
+        
         waste_saved = int(safety_stock * 0.20)
         
         predictions.append({
             "menuItem": str(item),
             "predictedDemand": pred_demand,
             "optimalPrep": safety_stock,
+            "currentInventory": current_inventory,
+            "poQuantity": po_quantity,
             "wastePrevented": waste_saved,
-            "moneySaved": float(waste_saved * 4.50)
+            # We save money on both waste prevented AND the inventory we didn't re-buy
+            "moneySaved": float((waste_saved + current_inventory) * 4.50)
         })
 
     return {
