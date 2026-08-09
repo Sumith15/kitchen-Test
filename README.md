@@ -1,6 +1,6 @@
 # 🍳 Smart Kitchen: AI-Driven Zero-Waste Ecosystem
 
-![Smart Kitchen Banner](public/placeholder.svg)
+**THIS IS AN EXTENSION OF FOODBRIDGE**
 
 ## 🌍 The Problem
 Food wastage in the hospitality sector is a massive crisis. Inaccurate, manual demand forecasting leads restaurants to systematically overcook, creating massive material and financial waste at the source before a single dish is even served. 
